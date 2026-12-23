@@ -1,0 +1,31 @@
+name: Build Feather
+on: { push: , workflow_dispatch: }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode (27.1 or later is needed to fill the iPhone Duo screen)
+        run: |
+          X=$(ls -d /Applications/Xcode_27.*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version; xcodebuild -showsdks | grep -i ios
+      - name: Test typing engine
+        run: swift test -c release -Xswiftc -enable-testing
+      - name: Build
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen
+          set -o pipefail
+          xcodebuild -project Feather.xcodeproj -scheme Feather -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tee build.log | grep -E "error:|warning: unre|BUILD" 
+      - name: Package
+        run: |
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Feather.app Payload/
+          zip -qry Feather.ipa Payload && ls -la Feather.ipa
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: Feather, path: "Feather.ipa\nbuild.log" }
+      - name: Publish download link
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "build-${{ github.run_number }}" Feather.ipa --title "Feather build ${{ github.run_number }}" --notes "Unsigned. Install with Sideloadly, AltStore or SideStore."
