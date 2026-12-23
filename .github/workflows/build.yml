@@ -3,14 +3,15 @@ on: { push: , workflow_dispatch: }
 permissions: { contents: write }
 jobs:
   build:
-    # Two Macs try at once, so a busy one doesn't hold things up.
+    # Several Macs try at once, so a busy one doesn't hold things up.
     # xcode-27 (Xcode 27.1+) is best: the app fills the open iPhone Duo's screen.
-    # macos-26 (Xcode 26) is the backup: everything works, but on the open Duo
-    # the app may show in a phone-sized frame.
+    # macos-26 and macos-26-intel (Xcode 26) are backups: everything works, but on
+    # the open Duo the app may show in a phone-sized frame. The Intel Macs are a
+    # separate pool, so they still run when GitHub's Apple-chip Macs are full.
     strategy:
       fail-fast: false
       matrix:
-        mac: [xcode-27, macos-26]
+        mac: [xcode-27, macos-26, macos-26-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
