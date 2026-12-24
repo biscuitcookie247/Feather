@@ -115,7 +115,7 @@ final class KeysView: UIView {
                 }
             } else if let t = title(key) {
                 var size: CGFloat = 16
-                if case .char = key.kind { size = min(25, key.frame.height * 0.56) }
+                if case .char = key.kind { size = min(27, key.frame.height * 0.58) }
                 draw(t, size: size, color: key.kind == .space ? ink.withAlphaComponent(0.6) : ink, in: key.frame)
                 if case .char(let c) = key.kind, !numberRow, b.pose.form != .phoneSideways, key.row == 0, let digit = TypingRules.topRowDigits[c] {
                     let corner = CGRect(x: key.frame.maxX - 13, y: key.frame.minY + 1, width: 12, height: 13)

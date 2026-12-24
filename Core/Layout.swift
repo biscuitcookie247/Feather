@@ -61,7 +61,7 @@ public struct KeyLayout: Equatable {
     let pitch: CGFloat
     let margin: CGFloat
     let letterTop: CGFloat
-    static let inset = CGSize(width: 3, height: 5)
+    static let inset = CGSize(width: 2.5, height: 4.5)
 
     public static func height(pose: Pose, options: LayoutOptions) -> CGFloat {
         let extra: CGFloat = options.numberRow ? 0.8 : 0

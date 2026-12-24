@@ -248,8 +248,8 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
             layer = .letters; query = gifs.query; gifs.strip = true
         case .searchEmoji:
             layer = .letters; query = ""; emoji.strip = true; emoji.search("")
-        case .clips: list.rows = { [weak self] in self?.clipRows() ?? [] }; list.reload()
-        case .settings: list.rows = { [weak self] in self?.settingRows() ?? [] }; list.reload()
+        case .clips: list.rows = { [weak self] in self?.clipRows() ?? [] }; list.open()
+        case .settings: list.rows = { [weak self] in self?.settingRows() ?? [] }; list.open()
         }
         if m == .searchGifs || m == .searchEmoji { shift = .off; shiftIsManual = true }
         refreshEnter()

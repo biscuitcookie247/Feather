@@ -58,10 +58,13 @@ final class BarView: UIView {
             b.titleLabel?.lineBreakMode = .byTruncatingMiddle
             b.titleLabel?.adjustsFontSizeToFitWidth = true
             b.titleLabel?.minimumScaleFactor = 0.75
-            b.addAction(UIAction { [weak self] _ in self?.onSuggestion(i) }, for: .touchUpInside)
+            b.layer.cornerRadius = 8
+            // The bar takes these touches itself (see touchesBegan) so each word's whole third counts, gaps included.
+            b.isUserInteractionEnabled = false
+            b.addAction(UIAction { [weak self] _ in self?.onSuggestion(i) }, for: .primaryActionTriggered)
             words.append(b); addSubview(b)
         }
-        for _ in 0..<2 { let v = UIView(); lines.append(v); addSubview(v) }
+        for _ in 0..<2 { let v = UIView(); v.isUserInteractionEnabled = false; lines.append(v); addSubview(v) }
         recolor()
     }
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -107,8 +110,48 @@ final class BarView: UIView {
             showWords = false
         }
         let each = (w - wordsFrom - 4) / 3
-        for (i, b) in words.enumerated() { b.isHidden = !showWords; b.frame = CGRect(x: wordsFrom + CGFloat(i) * each + 3, y: 0, width: each - 6, height: h) }
+        slots = showWords ? (wordsFrom, each) : nil
+        for (i, b) in words.enumerated() { b.isHidden = !showWords; b.frame = CGRect(x: wordsFrom + CGFloat(i) * each + 3, y: 3, width: each - 6, height: h - 6) }
         for (i, l) in lines.enumerated() { l.isHidden = !showWords; l.frame = CGRect(x: wordsFrom + CGFloat(i + 1) * each, y: h * 0.28, width: 1, height: h * 0.44) }
+    }
+
+    // MARK: Picking a suggestion
+    // A plain button misses taps that land in the gap between words, and loses ones iOS cancels at the top edge of
+    // the keyboard. Here anywhere in a word's third counts, and a quick tap still counts if iOS cancels it.
+
+    private var slots: (from: CGFloat, each: CGFloat)?
+    private var press: (slot: Int, at: CGPoint, time: TimeInterval)?
+
+    private func slot(at p: CGPoint) -> Int? {
+        guard let s = slots, p.x >= s.from - 6 else { return nil }
+        let i = min(2, max(0, Int((p.x - s.from) / s.each)))
+        return words[i].isEnabled ? i : nil
+    }
+    private func light(_ i: Int?) {
+        for (k, b) in words.enumerated() { b.backgroundColor = k == i ? theme.text.withAlphaComponent(0.12) : .clear }
+    }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let t = touches.first, let i = slot(at: t.location(in: self)) else { return super.touchesBegan(touches, with: event) }
+        press = (i, t.location(in: self), t.timestamp)
+        light(i)
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let t = touches.first, let p = press else { return super.touchesMoved(touches, with: event) }
+        let now = slot(at: t.location(in: self))
+        if now != p.slot { press?.slot = now ?? -1 }
+        light(now)
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let p = press else { return super.touchesEnded(touches, with: event) }
+        press = nil; light(nil)
+        if p.slot >= 0 { onSuggestion(p.slot) }
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let p = press else { return super.touchesCancelled(touches, with: event) }
+        press = nil; light(nil)
+        guard let t = touches.first, p.slot >= 0 else { return }
+        let at = t.location(in: self)
+        if t.timestamp - p.time < 0.4, abs(at.x - p.at.x) < 14, abs(at.y - p.at.y) < 14 { onSuggestion(p.slot) }
     }
 }
 

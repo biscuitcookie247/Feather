@@ -131,11 +131,20 @@ final class ListPanel: UIView, UITableViewDataSource, UITableViewDelegate {
         table.backgroundColor = .clear
         table.dataSource = self; table.delegate = self
         table.rowHeight = 44
+        // The keyboard's own layout already keeps this clear of the screen edges; iOS adding its own insets cuts rows off.
+        table.contentInsetAdjustmentBehavior = .never
+        table.contentInset.bottom = 6
         table.register(ValueCell.self, forCellReuseIdentifier: "r")
         addSubview(table); addSubview(footer)
     }
     required init?(coder: NSCoder) { fatalError("not used") }
     func reload() { shown = rows(); table.reloadData() }
+    /// Only a few rows fit, so start at the top and show the scroll bar when the list opens.
+    func open() {
+        reload()
+        table.contentOffset = .zero
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.table.flashScrollIndicators() }
+    }
     override func layoutSubviews() {
         super.layoutSubviews()
         let w = min(bounds.width, 640), x = (bounds.width - w) / 2
@@ -153,6 +162,8 @@ final class ListPanel: UIView, UITableViewDataSource, UITableViewDelegate {
         c.textLabel?.text = r.title
         c.textLabel?.textColor = theme.text
         c.textLabel?.font = .systemFont(ofSize: 16)
+        c.textLabel?.adjustsFontSizeToFitWidth = true; c.textLabel?.minimumScaleFactor = 0.7
+        c.detailTextLabel?.adjustsFontSizeToFitWidth = true; c.detailTextLabel?.minimumScaleFactor = 0.7
         c.detailTextLabel?.text = r.isOn.map { $0 ? "On" : "Off" } ?? r.value
         c.detailTextLabel?.textColor = r.isOn == true ? theme.accent : theme.text.withAlphaComponent(0.6)
         return c

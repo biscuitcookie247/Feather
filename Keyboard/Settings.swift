@@ -16,7 +16,7 @@ final class Settings {
     var gifLinks: Bool { get { d.bool(forKey: "gifLinks") } set { d.set(newValue, forKey: "gifLinks") } }
     var split: SplitMode { get { SplitMode(rawValue: d.integer(forKey: "split")) ?? .auto } set { d.set(newValue.rawValue, forKey: "split") } }
     var height: Int { get { d.integer(forKey: "height") } set { d.set(newValue, forKey: "height") } }
-    var heightScale: CGFloat { [0.88, 1, 1.12][max(0, min(2, height))] }
+    var heightScale: CGFloat { [0.94, 1.07, 1.18][max(0, min(2, height))] }
     var theme: Int { get { d.integer(forKey: "theme") } set { d.set(newValue, forKey: "theme") } }
     var provider: GifProvider { get { GifProvider(rawValue: d.string(forKey: "provider") ?? "") ?? .klipy } set { d.set(newValue.rawValue, forKey: "provider") } }
     var gifKey: String {
