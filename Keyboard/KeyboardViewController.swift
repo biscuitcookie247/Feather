@@ -163,14 +163,31 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     private func place() {
         let w = view.bounds.width
         guard w > 100 else { return }
-        let p = pose, o = options(), boardHeight = KeyLayout.height(pose: p, options: o)
+        let p = pose
+        var o = options()
         let searching = mode == .searchGifs || mode == .searchEmoji
-        let strip: CGFloat = !searching ? 0 : mode == .searchEmoji ? 46 : p.form == .phoneSideways ? 60 : 104
-        var total = p.barHeight + strip + boardHeight
+        let showsKeys = mode == .typing || searching
+        var strip: CGFloat = !searching ? 0 : mode == .searchEmoji ? 46 : p.form == .phoneSideways ? 60 : 104
+        var total = p.barHeight + strip + KeyLayout.height(pose: p, options: o)
         if [.gifs, .emoji, .clips, .settings].contains(mode) { total = max(total, p.form == .phoneSideways ? 200 : 300) }
         if heightLimit?.constant != total { heightLimit?.constant = total }
 
-        let showsKeys = mode == .typing || searching
+        // iOS doesn't always give the keyboard the height it asks for, and can grow it a beat later (which lays out again).
+        // Fit what we really have so nothing is cut off at the bottom: the search strip gives way first, then the keys get shorter.
+        let have = view.bounds.height
+        if have > 100, have < total - 0.5 {
+            total = have
+            if showsKeys {
+                var over = p.barHeight + strip + KeyLayout.height(pose: p, options: o) - have
+                if searching { let give = min(over, strip * 0.3); strip -= give; over -= give }
+                if over > 0 {
+                    let full = KeyLayout.height(pose: p, options: o) - 4
+                    o.heightScale *= max(0.6, (full - over) / full)
+                }
+            }
+        }
+        let boardHeight = KeyLayout.height(pose: p, options: o)
+
         bar.isHidden = mode != .typing
         keys.isHidden = !showsKeys
         searchPill.isHidden = !searching; searchClose.isHidden = !searching
