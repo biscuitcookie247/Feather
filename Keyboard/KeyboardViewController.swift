@@ -98,10 +98,27 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        // iOS delays touches near the screen edges (Q, A, P). This is a big part of why add-on keyboards feel laggy.
-        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
+        undelayTouches()
         view.setNeedsLayout()
         if hasFullAccess && settings.haptics { tap.prepare() }
+    }
+
+    /// iOS's own gesture recognizers hold touches back near the screen edges (Q, A, P) and can swallow quick taps and
+    /// scrolls. This is a big part of why add-on keyboards feel laggy. They sit on the window and, in newer iOS, on the
+    /// views that host the keyboard, so every one of them is told not to wait. They are checked again on each layout,
+    /// because iOS can move the keyboard into a new host when it is folded, turned or switched.
+    private func undelayTouches() {
+        var v: UIView? = view
+        while let cur = v {
+            cur.gestureRecognizers?.forEach { if !(cur is UIScrollView) { $0.delaysTouchesBegan = false; $0.delaysTouchesEnded = false } }
+            v = cur.superview
+        }
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false; $0.delaysTouchesEnded = false }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        undelayTouches()
     }
 
     override func viewWillDisappear(_ animated: Bool) {

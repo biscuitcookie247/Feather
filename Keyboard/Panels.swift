@@ -134,6 +134,8 @@ final class ListPanel: UIView, UITableViewDataSource, UITableViewDelegate {
         // The keyboard's own layout already keeps this clear of the screen edges; iOS adding its own insets cuts rows off.
         table.contentInsetAdjustmentBehavior = .never
         table.contentInset.bottom = 6
+        // Rows react the instant they're touched instead of waiting to see if a scroll is starting.
+        table.delaysContentTouches = false
         table.register(ValueCell.self, forCellReuseIdentifier: "r")
         addSubview(table); addSubview(footer)
     }

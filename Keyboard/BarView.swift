@@ -38,6 +38,7 @@ final class BarView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        isMultipleTouchEnabled = true
         more.setImage(UIImage(systemName: "square.grid.2x2"), for: .normal)
         more.accessibilityLabel = "Tools"
         more.addAction(UIAction { [weak self] _ in self?.expanded.toggle(); self?.setNeedsLayout() }, for: .touchUpInside)
@@ -116,42 +117,22 @@ final class BarView: UIView {
     }
 
     // MARK: Picking a suggestion
-    // A plain button misses taps that land in the gap between words, and loses ones iOS cancels at the top edge of
-    // the keyboard. Here anywhere in a word's third counts, and a quick tap still counts if iOS cancels it.
+    // The word is picked the moment a finger touches it, like a key, so nothing iOS does afterwards (cancelling the
+    // touch, holding it back) can lose the tap. Anywhere in a word's third counts, gaps included.
 
     private var slots: (from: CGFloat, each: CGFloat)?
-    private var press: (slot: Int, at: CGPoint, time: TimeInterval)?
 
     private func slot(at p: CGPoint) -> Int? {
         guard let s = slots, p.x >= s.from - 6 else { return nil }
         let i = min(2, max(0, Int((p.x - s.from) / s.each)))
         return words[i].isEnabled ? i : nil
     }
-    private func light(_ i: Int?) {
-        for (k, b) in words.enumerated() { b.backgroundColor = k == i ? theme.text.withAlphaComponent(0.12) : .clear }
-    }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let t = touches.first, let i = slot(at: t.location(in: self)) else { return super.touchesBegan(touches, with: event) }
-        press = (i, t.location(in: self), t.timestamp)
-        light(i)
-    }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let t = touches.first, let p = press else { return super.touchesMoved(touches, with: event) }
-        let now = slot(at: t.location(in: self))
-        if now != p.slot { press?.slot = now ?? -1 }
-        light(now)
-    }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let p = press else { return super.touchesEnded(touches, with: event) }
-        press = nil; light(nil)
-        if p.slot >= 0 { onSuggestion(p.slot) }
-    }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let p = press else { return super.touchesCancelled(touches, with: event) }
-        press = nil; light(nil)
-        guard let t = touches.first, p.slot >= 0 else { return }
-        let at = t.location(in: self)
-        if t.timestamp - p.time < 0.4, abs(at.x - p.at.x) < 14, abs(at.y - p.at.y) < 14 { onSuggestion(p.slot) }
+        let b = words[i]
+        b.backgroundColor = theme.text.withAlphaComponent(0.14)
+        UIView.animate(withDuration: 0.25, delay: 0.08, options: [.allowUserInteraction]) { b.backgroundColor = .clear }
+        onSuggestion(i)
     }
 }
 
